@@ -7,13 +7,23 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>360 view</h1>
-    <div class="viewer">
-        <canvas id="car360"></canvas>
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-box">
+      <div class="spinner"></div>
+      <p id="progress-text">Loading 0%</p>
     </div>
+  </div>
 
+  <!-- MAIN APP -->
+  <div id="app" class="hidden">
+    <h1>360 View</h1>
+    <div class="viewer">
+      <canvas id="car360"></canvas>
+    </div>
+  </div>
 
-
-    <script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
+
 </html>

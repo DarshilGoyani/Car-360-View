@@ -1,47 +1,70 @@
+// ================== ELEMENTS ==================
 const canvas = document.getElementById("car360");
 const ctx = canvas.getContext("2d");
 const viewer = document.querySelector(".viewer");
 
-// ===== CONFIG =====
+const loader = document.getElementById("loader");
+const app = document.getElementById("app");
+const progressText = document.getElementById("progress-text");
+
+// ================== CONFIG ==================
 const frameCount = 118;
 let currentFrame = 0;
 const images = [];
+let loadedImages = 0;
 
-// ===== RESIZE (ONLY ONE) =====
+// ================== CANVAS RESIZE ==================
 function resizeCanvas() {
   canvas.width = viewer.clientWidth;
   canvas.height = viewer.clientHeight;
-  render();
 }
-
-resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
-// ===== IMAGE PATH =====
+// ================== IMAGE PATH ==================
 function imagePath(index) {
   return `./images/${String(index + 1).padStart(3, "0")}.jpg`;
 }
 
-// ===== PRELOAD IMAGES =====
-let loaded = 0;
+// ================== PRELOAD IMAGES WITH LOADER ==================
 for (let i = 0; i < frameCount; i++) {
   const img = new Image();
   img.src = imagePath(i);
+
   img.onload = () => {
-    loaded++;
-    if (loaded === 1) render(); // first image
+    loadedImages++;
+    const percent = Math.floor((loadedImages / frameCount) * 100);
+    progressText.textContent = `Loading ${percent}%`;
+
+    if (loadedImages === frameCount) {
+      startApp();
+    }
   };
+
   images.push(img);
 }
 
-// ===== RENDER =====
+// ================== START APP AFTER LOAD ==================
+function startApp() {
+  loader.style.opacity = "0";
+  loader.style.pointerEvents = "none";
+
+  setTimeout(() => {
+    loader.style.display = "none";
+    app.classList.remove("hidden");
+
+    resizeCanvas();
+    render();
+  }, 500);
+}
+
+// ================== RENDER IMAGE ==================
 function render() {
   const img = images[currentFrame];
   if (!img || !img.complete) return;
 
   const hRatio = canvas.width / img.width;
   const vRatio = canvas.height / img.height;
-  const ratio = Math.min(hRatio, vRatio) * 1.1; // 🔥 mobile friendly
+  const ratio = Math.min(hRatio, vRatio) * 1.1;
 
   const x = (canvas.width - img.width * ratio) / 2;
   const y = (canvas.height - img.height * ratio) / 2;
@@ -50,7 +73,7 @@ function render() {
   ctx.drawImage(img, x, y, img.width * ratio, img.height * ratio);
 }
 
-// ===== RENDER THROTTLE =====
+// ================== THROTTLED RENDER ==================
 let ticking = false;
 function requestRender() {
   if (!ticking) {
@@ -62,7 +85,7 @@ function requestRender() {
   }
 }
 
-// ===== DRAG LOGIC (DESKTOP) =====
+// ================== DESKTOP DRAG ==================
 let isDragging = false;
 let lastX = 0;
 const speed = 0.15;
@@ -88,7 +111,7 @@ window.addEventListener("mousemove", (e) => {
   requestRender();
 });
 
-// ===== TOUCH SUPPORT (MOBILE) =====
+// ================== MOBILE TOUCH ==================
 canvas.addEventListener("touchstart", (e) => {
   lastX = e.touches[0].clientX;
 });
@@ -96,7 +119,8 @@ canvas.addEventListener("touchstart", (e) => {
 canvas.addEventListener(
   "touchmove",
   (e) => {
-    e.preventDefault(); // 🔥 VERY IMPORTANT
+    e.preventDefault();
+
     const touchX = e.touches[0].clientX;
     const delta = touchX - lastX;
     lastX = touchX;
