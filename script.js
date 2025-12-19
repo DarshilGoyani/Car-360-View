@@ -8,16 +8,27 @@ const app = document.getElementById("app");
 const progressText = document.getElementById("progress-text");
 
 // ================== CONFIG ==================
-const frameCount = 118;
+const frameCount = 118; // total images
 let currentFrame = 0;
 const images = [];
 let loadedImages = 0;
 
-// ================== CANVAS RESIZE ==================
+// ================== HIGH-DPI CANVAS (NO BLUR) ==================
 function resizeCanvas() {
-  canvas.width = viewer.clientWidth;
-  canvas.height = viewer.clientHeight;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = viewer.getBoundingClientRect();
+
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+
+  canvas.style.width = rect.width + "px";
+  canvas.style.height = rect.height + "px";
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  render();
 }
+
 window.addEventListener("resize", resizeCanvas);
 
 // ================== IMAGE PATH ==================
@@ -25,7 +36,7 @@ function imagePath(index) {
   return `./images/${String(index + 1).padStart(3, "0")}.jpg`;
 }
 
-// ================== PRELOAD IMAGES WITH LOADER ==================
+// ================== PRELOAD IMAGES + LOADER ==================
 for (let i = 0; i < frameCount; i++) {
   const img = new Image();
   img.src = imagePath(i);
@@ -43,7 +54,7 @@ for (let i = 0; i < frameCount; i++) {
   images.push(img);
 }
 
-// ================== START APP AFTER LOAD ==================
+// ================== START APP ==================
 function startApp() {
   loader.style.opacity = "0";
   loader.style.pointerEvents = "none";
@@ -54,7 +65,7 @@ function startApp() {
 
     resizeCanvas();
     render();
-  }, 500);
+  }, 400);
 }
 
 // ================== RENDER IMAGE ==================
@@ -62,14 +73,17 @@ function render() {
   const img = images[currentFrame];
   if (!img || !img.complete) return;
 
-  const hRatio = canvas.width / img.width;
-  const vRatio = canvas.height / img.height;
-  const ratio = Math.min(hRatio, vRatio) * 1.1;
+  const cw = canvas.width / (window.devicePixelRatio || 1);
+  const ch = canvas.height / (window.devicePixelRatio || 1);
 
-  const x = (canvas.width - img.width * ratio) / 2;
-  const y = (canvas.height - img.height * ratio) / 2;
+  const hRatio = cw / img.width;
+  const vRatio = ch / img.height;
+  const ratio = Math.min(hRatio, vRatio) * 1.1; // mobile-friendly zoom
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const x = (cw - img.width * ratio) / 2;
+  const y = (ch - img.height * ratio) / 2;
+
+  ctx.clearRect(0, 0, cw, ch);
   ctx.drawImage(img, x, y, img.width * ratio, img.height * ratio);
 }
 
